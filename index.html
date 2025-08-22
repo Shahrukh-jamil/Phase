@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Phase-Fabric</title>
+<style>
+  :root{
+    --red:#e74c3c;
+    --blue:#3498db;
+    --bg:#0e1116;
+    --panel:#151a22;
+    --cell:#161b23;
+    --grid-gap:6px;
+    --text:#dce7f7;
+    --muted:#9bb1c9;
+    --accent:#00d1b2;
+  }
+
+  html, body {
+    margin:0;
+    padding:0;
+    background: linear-gradient(180deg, #0a0c10, #0f1420 30%, #111720);
+    color:var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    height:100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    max-width:1200px;
+    margin:0 auto;
+    padding:12px;
+  }
+
+  header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:12px;
+    padding:10px 12px;
+  }
+
+  header .title {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    letter-spacing:0.5px;
+  }
+  header .title .logo {
+    width:28px; height:28px;
+    border-radius:8px;
+    background: radial-gradient(circle at 35% 35%, var(--accent), transparent 55%),
+                linear-gradient(135deg, #2b3f55, #152233);
+    box-shadow: 0 0 12px rgba(0,255,200,0.25), inset 0 0 10px rgba(255,255,255,0.06);
+  }
+
+  .toolbar {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+  }
+
+  .pill {
+    background:#111823;
+    border:1px solid rgba(255,255,255,0.08);
+    color:var(--text);
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.08);
+    background:#101621;
+    color:var(--text);
+    font-weight:600;
+    cursor:pointer;
+    user-select:none;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: linear-gradient(180deg, #1c293a, #121b28);
+    border-color: rgba(0, 209, 178, 0.35);
+    box-shadow: 0 0 12px rgba(0,209,178,0.25) inset;
+  }
+  .btn.small { padding:6px 8px; font-size:14px; border-radius:8px; }
+
+  .panel {
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:12px;
+    padding:10px;
+  }
+
+  .content {
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:12px;
+  }
+
+  @media (min-width: 980px) {
+    .content { grid-template-columns: 320px 1fr; }
+  }
+
+  .sidebar {
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .reserve {
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:8px;
+  }
+
+  .reserve .piece-btn {
+    position:relative;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    background:#0f1520;
+    border:1px solid rgba(255,255,255,0.08);
+    padding:12px;
+    border-radius:10px;
+    font-weight:700;
+    cursor:pointer;
+    user-select:none;
+    touch-action: manipulation;
+  }
+  .reserve .piece-btn.active {
+    outline:2px solid var(--accent);
+    box-shadow: 0 0 12px rgba(0,209,178,0.35);
+  }
+
+  .icon {
+    font-size:20px;
+    filter: drop-shadow(0 0 6px rgba(255,255,255,0.15));
+  }
+  .icon.red { color: var(--red); }
+  .icon.blue{ color: var(--blue); }
+
+  .orientation {
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:8px;
+  }
+  .orient-btn {
+    background:#0f1520;
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px;
+    padding:10px;
+    text-align:center;
+    cursor:pointer;
+    user-select:none;
+  }
+  .orient-btn.active {
+    outline:2px solid var(--accent);
+    box-shadow: 0 0 12px rgba(0,209,178,0.35);
+  }
+
+  .scores {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .score {
+    display:flex; flex-direction:column; gap:6px;
+    background:#101621;
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px;
+    padding:10px;
+    min-width:0;
+  }
+  .score .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; }
+  .score .value { font-size:24px; font-weight:800; }
+
+  .turn-ind {
+    display:flex; align-items:center; gap:8px;
+  }
+  .dot {
+    width:10px; height:10px; border-radius:50%;
+  }
+  .dot.red { background: var(--red); box-shadow: 0 0 10px rgba(231,76,60,0.6); }
+  .dot.blue{ background: var(--blue); box-shadow: 0 0 10px rgba(52,152,219,0.6); }
+
+  .board-wrap {
+    position:relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 92vmin;
+    margin: 0 auto;
+  }
+
+  .board {
+    position:absolute;
+    inset:0;
+    display:grid;
+    gap: var(--grid-gap);
+    background: #0b0f15;
+    border-radius:12px;
+    padding: var(--grid-gap);
+    grid-template-columns: repeat(var(--size), 1fr);
+    grid-auto-rows: 1fr;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 20px 40px rgba(0,0,0,0.35);
+  }
+
+  .cell {
+    position:relative;
+    border-radius:10%;
+    background: linear-gradient(180deg, #0f141c, #111925);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+    overflow:hidden;
+    cursor:pointer;
+    touch-action: manipulation;
+    user-select:none;
+  }
+  .cell:active { transform: scale(0.99); }
+
+  .glow {
+    position:absolute; inset:0;
+    border-radius: inherit;
+    pointer-events:none;
+    mix-blend-mode: screen;
+    opacity:0;
+    transition: opacity 120ms linear, filter 120ms linear;
+  }
+  .glow.red {
+    background: radial-gradient(60% 60% at 50% 50%, rgba(231,76,60,0.5), rgba(231,76,60,0.05) 60%, rgba(231,76,60,0) 80%);
+    filter: drop-shadow(0 0 10px rgba(231,76,60,0.25));
+  }
+  .glow.blue {
+    background: radial-gradient(60% 60% at 50% 50%, rgba(52,152,219,0.5), rgba(52,152,219,0.05) 60%, rgba(52,152,219,0) 80%);
+    filter: drop-shadow(0 0 10px rgba(52,152,219,0.25));
+  }
+
+  .beams {
+    position:absolute; inset:0;
+    pointer-events:none;
+  }
+
+  .beam {
+    position:absolute;
+    border-radius:8px;
+    opacity:0.9;
+    filter: blur(0.3px) drop-shadow(0 0 6px rgba(255,255,255,0.12));
+    pointer-events:none;
+  }
+  .beam.red { background: linear-gradient(90deg, rgba(231,76,60,0) 0%, rgba(231,76,60,0.7) 35%, rgba(231,76,60,0.9) 50%, rgba(231,76,60,0.7) 65%, rgba(231,76,60,0) 100%); }
+  .beam.blue{ background: linear-gradient(90deg, rgba(52,152,219,0) 0%, rgba(52,152,219,0.7) 35%, rgba(52,152,219,0.9) 50%, rgba(52,152,219,0.7) 65%, rgba(52,152,219,0) 100%); }
+  .beam.v {
+    width:18%; left:41%;
+    height: 100%;
+    transform: rotate(90deg);  /* reuse the same gradient */
+  }
+  .beam.h {
+    height:18%; top:41%;
+    width: 100%;
+  }
+
+  .piece {
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size: clamp(16px, 4.8vmin, 28px);
+    text-shadow: 0 0 12px rgba(255,255,255,0.15);
+    pointer-events:none;
+  }
+  .piece .picon { transform: translateY(-2%); }
+  .piece.red { color: var(--red); filter: drop-shadow(0 0 8px rgba(231,76,60,0.35)); }
+  .piece.blue{ color: var(--blue); filter: drop-shadow(0 0 8px rgba(52,152,219,0.35)); }
+
+  .pulse {
+    animation: pulse 600ms ease-out;
+  }
+  @keyframes pulse {
+    0% { transform: scale(0.9); opacity:0.5; }
+    50% { transform: scale(1.05); opacity:1; }
+    100% { transform: scale(1); opacity:0.8; }
+  }
+
+  .flash {
+    animation: flash 480ms ease-out;
+  }
+  @keyframes flash {
+    0% { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 0 0 rgba(255,255,255,0.0); filter: brightness(1); }
+    20%{ box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 0 30px 12px rgba(255,255,255,0.08); filter: brightness(1.35); }
+    100%{ box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 0 0 rgba(255,255,255,0.0); filter: brightness(1); }
+  }
+
+  .bubble {
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%, -90%);
+    background: #0b1320;
+    border:1px solid rgba(255,255,255,0.15);
+    padding:4px 8px;
+    border-radius:8px;
+    font-weight:800;
+    font-size:14px;
+    pointer-events:none;
+    opacity:0;
+    animation: rise 1200ms ease-out forwards;
+    z-index: 10;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  }
+  @keyframes rise {
+    0% { transform: translate(-50%, -20%); opacity:0; }
+    20%{ transform: translate(-50%, -60%); opacity:1; }
+    100%{ transform: translate(-50%, -140%); opacity:0; }
+  }
+
+  .row {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+
+  .switch {
+    --h: 28px;
+    position:relative; width:56px; height:var(--h);
+    background:#0d1420;
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .switch .thumb {
+    position:absolute; top:2px; left:2px;
+    width: calc(var(--h) - 4px); height: calc(var(--h) - 4px);
+    background:#1e2a3a; border-radius:50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    transition: left 180ms ease, background 180ms ease;
+  }
+  .switch.on { background: linear-gradient(180deg, #123, #0a1b28); border-color: rgba(0,209,178,0.35);}
+  .switch.on .thumb { left: calc(100% - var(--h) + 2px); background:#00d1b2; }
+
+  .meta {
+    font-size:12px; color:var(--muted);
+    line-height:1.35;
+  }
+
+  .footer {
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    opacity:0.85;
+    padding:6px;
+  }
+
+  /* Overlay canvas for resonance lines */
+  canvas.lines {
+    position:absolute;
+    inset:0;
+    width:100%; height:100%;
+    pointer-events:none;
+  }
+
+  /* End overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items:center;
+    justify-content:center;
+    background: rgba(5,8,12,0.65);
+    z-index: 9999;
+  }
+  .overlay.show { display:flex; }
+  .dialog {
+    background:#0f1623;
+    color:var(--text);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:14px;
+    padding:16px;
+    max-width: min(92vw, 420px);
+    text-align:center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .dialog .title { font-size:20px; font-weight:800; margin-bottom:8px; }
+  .dialog .desc  { color:var(--muted); font-size:14px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">
+      <div class="logo" aria-hidden="true"></div>
+      <div>Phase‑Fabric</div>
+    </div>
+    <div class="toolbar">
+      <div class="pill turn-ind">
+        <span>Turn:</span>
+        <span id="turnDot" class="dot red"></span>
+        <strong id="turnLabel">Red</strong>
+      </div>
+      <button id="newGameBtn" class="btn primary">New Game</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="sidebar">
+      <div class="panel">
+        <div class="scores">
+          <div class="score">
+            <div class="label">Red</div>
+            <div class="value" id="scoreR">0</div>
+          </div>
+          <div class="score">
+            <div class="label">Blue</div>
+            <div class="value" id="scoreB">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="margin-bottom:8px; font-weight:700;">Reserve</div>
+        <div class="reserve">
+          <div id="btnAnchor" class="piece-btn active" data-piece="anchor">
+            <span class="icon">●</span> Anchor
+          </div>
+          <div id="btnRelay" class="piece-btn" data-piece="relay">
+            <span class="icon">➤</span> Relay
+          </div>
+          <div id="btnPrism" class="piece-btn" data-piece="prism">
+            <span class="icon">◇</span> Prism
+          </div>
+        </div>
+        <div id="orientWrap" style="margin-top:10px;">
+          <div class="meta" style="margin-bottom:6px;">Relay Orientation</div>
+          <div class="orientation">
+            <div class="orient-btn" data-rot="0">▲</div>
+            <div class="orient-btn active" data-rot="1">▶</div>
+            <div class="orient-btn" data-rot="2">▼</div>
+            <div class="orient-btn" data-rot="3">◀</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <div class="meta" style="flex:1; min-width:160px;">
+            AI plays Blue
+          </div>
+          <div id="aiSwitch" class="switch on" role="switch" aria-checked="true">
+            <div class="thumb"></div>
+          </div>
+        </div>
+        <div class="meta" style="margin-top:8px;">
+          • Touch a cell to place your selected piece.<br>
+          • Rotate relays with the orientation buttons.<br>
+          • First to 30 points wins. Overload threshold: 5+.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel board-wrap">
+      <div id="board" class="board" style="--size: 10"></div>
+      <canvas id="linesCanvas" class="lines"></canvas>
+    </div>
+  </div>
+
+  <div class="footer">
+    Designed for touch. No external libraries. v1.0
+  </div>
+</div>
+
+<!-- End Game Overlay -->
+<div id="overlay" class="overlay" aria-hidden="true">
+  <div class="dialog">
+    <div class="title" id="ovTitle">Game Over</div>
+    <div class="desc" id="ovDesc"></div>
+    <div class="row" style="justify-content:center; margin-top:8px;">
+      <button id="ovNew" class="btn primary">Play Again</button>
+      <button id="ovClose" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+Phase-Fabric: Implementation Notes and Clarifications
+
+Ambiguities resolved explicitly:
+1) Relay input source:
+   - Each relay reads the ANCHOR-ONLY total Phase Field value at its intake cell (the adjacent cell on the intake side).
+   - It adds +1 and projects that value to the three cells ahead of its output.
+   - Relay outputs DO NOT feed other relays’ inputs. This choice avoids infinite loops and keeps evaluation deterministic.
+
+2) Color of influence:
+   - Anchor influence is credited to the owning player.
+   - Relay projection is credited to the relay’s owner (even though its input sum may include the opponent’s anchor field).
+
+3) Total field for Overload:
+   - Overload threshold uses TOTAL combined influence (both players, anchors + relays).
+
+4) Overload resolution:
+   - After a placement, if any cells are >= 5, ALL such cells overload simultaneously.
+   - The blast region is the union of those 3x3 areas; remove all pieces in that union.
+   - The active player scores +1 per own piece removed and +2 per enemy piece removed.
+   - After removal, we recalculate fields.
+
+5) Resonance scoring order:
+   - Overloads resolve first (with scoring), then fields are recomputed, then Resonances are scored.
+   - Resonances are checked for BOTH players on every turn; each scoring prism grants points to its owner.
+   - A prism scores per matching pair: N=S>0 and/or E=W>0; both can score in the same check.
+
+6) Scoring persistence:
+   - Prisms can score again on later turns if conditions persist or reoccur.
+
+7) Bounds:
+   - Relay intake or projected cells outside the board are ignored.
+
+Board size defaults to 10x10. First turn: Red.
+AI: Enabled by default, plays Blue. It uses a 1-ply evaluation of immediate payoff (overload + resonance) with a small heuristic for potential future resonance.
+
+*/
+
+(() => {
+  const SIZE = 10;
+  const RED = 'R';
+  const BLUE = 'B';
+  const PIECE = { ANCHOR:'anchor', RELAY:'relay', PRISM:'prism' };
+  const DIR = [ [0,-1], [1,0], [0,1], [-1,0] ]; // rot 0:Up,1:Right,2:Down,3:Left
+  const COLORS = { R: 'var(--red)', B: 'var(--blue)' };
+
+  let board = makeEmptyBoard(SIZE);
+  let current = RED;
+  let scores = { R:0, B:0 };
+  let selected = PIECE.ANCHOR;
+  let rot = 1; // default Right
+  let gameOver = false;
+
+  // AI settings
+  let aiEnabled = true;
+  const aiColor = BLUE;
+  let busy = false; // during animations
+  let lastPlaced = null; // {x,y}
+
+  // DOM references
+  const $board = document.getElementById('board');
+  const $scoreR = document.getElementById('scoreR');
+  const $scoreB = document.getElementById('scoreB');
+  const $turnDot = document.getElementById('turnDot');
+  const $turnLabel = document.getElementById('turnLabel');
+  const $btnAnchor = document.getElementById('btnAnchor');
+  const $btnRelay = document.getElementById('btnRelay');
+  const $btnPrism = document.getElementById('btnPrism');
+  const $orientWrap = document.getElementById('orientWrap');
+  const $orientBtns = Array.from(document.querySelectorAll('.orient-btn'));
+  const $newGame = document.getElementById('newGameBtn');
+  const $aiSwitch = document.getElementById('aiSwitch');
+  const $canvas = document.getElementById('linesCanvas');
+  const $overlay = document.getElementById('overlay');
+  const $ovTitle = document.getElementById('ovTitle');
+  const $ovDesc = document.getElementById('ovDesc');
+  const $ovNew = document.getElementById('ovNew');
+  const $ovClose = document.getElementById('ovClose');
+
+  // Build board cells
+  initBoardDOM();
+  // Initial UI draw
+  updateUI();
+
+  // Event wiring
+  $newGame.addEventListener('click', () => newGame());
+  $ovNew.addEventListener('click', () => { hideOverlay(); newGame(); });
+  $ovClose.addEventListener('click', () => hideOverlay());
+
+  $aiSwitch.addEventListener('click', () => {
+    aiEnabled = !aiEnabled;
+    $aiSwitch.classList.toggle('on', aiEnabled);
+    $aiSwitch.setAttribute('aria-checked', aiEnabled ? 'true' : 'false');
+    maybeAIMove();
+  });
+
+  for (const el of [$btnAnchor, $btnRelay, $btnPrism]) {
+    el.addEventListener('click', () => {
+      selectPiece(el.dataset.piece);
+    });
+  }
+
+  $orientBtns.forEach(b => {
+    b.addEventListener('click', () => {
+      $orientBtns.forEach(o => o.classList.remove('active'));
+      b.classList.add('active');
+      rot = Number(b.dataset.rot);
+    });
+  });
+
+  function makeEmptyBoard(n) {
+    const grid = new Array(n);
+    for (let y=0; y<n; y++) {
+      grid[y] = new Array(n).fill(null);
+    }
+    return grid;
+  }
+
+  function initBoardDOM() {
+    $board.style.setProperty('--size', SIZE);
+    $board.innerHTML = '';
+    for (let y=0;y<SIZE;y++) {
+      for (let x=0;x<SIZE;x++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.x = x;
+        cell.dataset.y = y;
+
+        const glowR = document.createElement('div');
+        glowR.className = 'glow red';
+        const glowB = document.createElement('div');
+        glowB.className = 'glow blue';
+        const piece = document.createElement('div');
+        piece.className = 'piece';
+
+        const beams = document.createElement('div');
+        beams.className = 'beams';
+
+        cell.appendChild(glowR);
+        cell.appendChild(glowB);
+        cell.appendChild(beams);
+        cell.appendChild(piece);
+
+        cell.addEventListener('click', onCellClick, {passive:true});
+        cell.addEventListener('touchstart', onCellClick, {passive:true});
+
+        $board.appendChild(cell);
+      }
+    }
+
+    // Resize canvas to board
+    const resizeCanvas = () => {
+      const rect = $board.getBoundingClientRect();
+      $canvas.width = rect.width * devicePixelRatio;
+      $canvas.height = rect.height * devicePixelRatio;
+      $canvas.style.width = rect.width + 'px';
+      $canvas.style.height = rect.height + 'px';
+    };
+    const ro = new ResizeObserver(resizeCanvas);
+    ro.observe($board);
+    resizeCanvas();
+  }
+
+  function onCellClick(ev) {
+    if (gameOver || busy) return;
+    const target = ev.currentTarget;
+    const x = Number(target.dataset.x);
+    const y = Number(target.dataset.y);
+    if (board[y][x] !== null) return;
+
+    // Place a piece
+    if (selected === PIECE.RELAY) {
+      tryMove({ type: PIECE.RELAY, x, y, rot, player: current });
+    } else if (selected === PIECE.ANCHOR) {
+      tryMove({ type: PIECE.ANCHOR, x, y, player: current });
+    } else {
+      tryMove({ type: PIECE.PRISM, x, y, player: current });
+    }
+  }
+
+  function selectPiece(t) {
+    selected = t;
+    $btnAnchor.classList.toggle('active', selected === PIECE.ANCHOR);
+    $btnRelay.classList.toggle('active', selected === PIECE.RELAY);
+    $btnPrism.classList.toggle('active', selected === PIECE.PRISM);
+    $orientWrap.style.display = (selected === PIECE.RELAY) ? '' : 'none';
+  }
+
+  async function tryMove(move) {
+    if (!isLegal(move)) return;
+    placeToBoard(board, move);
+    lastPlaced = {x: move.x, y: move.y};
+    await resolveTurnEffects(move.player); // overloads & resonances
+    if (checkEnd()) return;
+    swapTurn();
+    updateUI();
+    await maybeAIMove();
+  }
+
+  function isLegal(m) {
+    const {x,y} = m;
+    return inBoard(x,y) && board[y][x] === null;
+  }
+
+  function placeToBoard(b, m) {
+    b[m.y][m.x] = { type: m.type, player: m.player, rot: m.rot ?? 0 };
+    updateBoardGraphics();
+  }
+
+  function removeFromBoard(b, x, y) {
+    b[y][x] = null;
+  }
+
+  function inBoard(x,y) {
+    return x>=0 && y>=0 && x<SIZE && y<SIZE;
+  }
+
+  function swapTurn() {
+    current = (current === RED) ? BLUE : RED;
+  }
+
+  function updateUI() {
+    $scoreR.textContent = scores.R;
+    $scoreB.textContent = scores.B;
+    $turnDot.className = 'dot ' + (current === RED ? 'red' : 'blue');
+    $turnLabel.textContent = (current === RED ? 'Red' : 'Blue');
+    updateBoardGraphics();
+  }
+
+  function updateBoardGraphics() {
+    // Compute fields and beams based on current board
+    const fields = computeFields(board);
+    const beamsList = computeBeams(board); // for visualization
+    drawCells(fields, beamsList);
+  }
+
+  function drawCells(fields, beamsList) {
+    // fields: { rField, bField, total }
+    // beamsList: [{x,y,dir,color}, ...] on projected cells
+    // Clear all beams per cell, update glows and pieces
+    const fragByCell = new Map(); // key `${x},${y}` -> [beamDivs]
+
+    // Build beam DOMs grouped per cell
+    for (const seg of beamsList) {
+      const key = `${seg.x},${seg.y}`;
+      let arr = fragByCell.get(key);
+      if (!arr) { arr = []; fragByCell.set(key, arr); }
+      const div = document.createElement('div');
+      div.className = 'beam ' + (seg.color === RED ? 'red' : 'blue') + ' ' + (seg.dir%2===0 ? 'v' : 'h');
+      // place to cover entire cell side-to-side; visuals tuned via CSS
+      arr.push(div);
+    }
+
+    // Iterate cells
+    const cells = $board.children;
+    for (let i=0;i<cells.length;i++) {
+      const cell = cells[i];
+      const x = Number(cell.dataset.x);
+      const y = Number(cell.dataset.y);
+      const glowR = cell.children[0];
+      const glowB = cell.children[1];
+      const beams = cell.children[2];
+      const piece = cell.children[3];
+
+      const r = fields.rField[y][x] || 0;
+      const b = fields.bField[y][x] || 0;
+
+      // Map influence to glow opacity
+      glowR.style.opacity = String(Math.min(0.9, r * 0.18));
+      glowB.style.opacity = String(Math.min(0.9, b * 0.18));
+
+      // beams
+      beams.innerHTML = '';
+      const cellBeams = fragByCell.get(`${x},${y}`);
+      if (cellBeams) {
+        for (const bd of cellBeams) beams.appendChild(bd);
+      }
+
+      // Render piece
+      piece.className = 'piece';
+      piece.textContent = '';
+      const p = board[y][x];
+      if (p) {
+        piece.classList.add(p.player === RED ? 'red' : 'blue');
+        const span = document.createElement('span');
+        span.className = 'picon';
+        if (p.type === PIECE.ANCHOR) {
+          span.textContent = '●';
+        } else if (p.type === PIECE.PRISM) {
+          // Default dormant: outline diamond. We'll fill briefly on scoring animation.
+          span.textContent = '◇';
+        } else if (p.type === PIECE.RELAY) {
+          span.textContent = p.rot === 0 ? '▲' : (p.rot === 1 ? '▶' : (p.rot === 2 ? '▼' : '◀'));
+        }
+        piece.appendChild(span);
+      }
+    }
+  }
+
+  function computeFields(b) {
+    // rField/bField contain total influence by color (anchors + relays)
+    // anchor-only totals for relays' inputs
+    const rA = makeZeroField();
+    const bA = makeZeroField();
+
+    // Anchors
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p) continue;
+        if (p.type === PIECE.ANCHOR) {
+          const tar = (p.player === RED ? rA : bA);
+          for (let dy=-1; dy<=1; dy++){
+            for (let dx=-1; dx<=1; dx++){
+              if (dx===0 && dy===0) continue;
+              const nx = x+dx, ny = y+dy;
+              if (inBoard(nx,ny)) tar[ny][nx] += 1;
+            }
+          }
+        }
+      }
+    }
+
+    // Relay projections use ANCHOR TOTAL (rA + bA) at intake cell
+    const anchorTotal = sumFields(rA, bA);
+
+    const rField = cloneField(rA);
+    const bField = cloneField(bA);
+
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p || p.type !== PIECE.RELAY) continue;
+        const [dx,dy] = DIR[p.rot];
+        const intakeX = x - dx;
+        const intakeY = y - dy;
+        const base = inBoard(intakeX,intakeY) ? anchorTotal[intakeY][intakeX] : 0;
+        const projVal = base + 1;
+        for (let s=1; s<=3; s++){
+          const tx = x + dx*s;
+          const ty = y + dy*s;
+          if (!inBoard(tx,ty)) continue;
+          if (p.player === RED) rField[ty][tx] += projVal;
+          else bField[ty][tx] += projVal;
+        }
+      }
+    }
+
+    const total = sumFields(rField, bField);
+    return { rField, bField, total };
+  }
+
+  function computeBeams(b) {
+    // purely for visuals; mirrors relay outputs (anchor-only intake)
+    const beams = [];
+    const fieldsA = computeAnchorOnlyTotals(b); // anchorTotal
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p || p.type !== PIECE.RELAY) continue;
+        const [dx,dy] = DIR[p.rot];
+        const intakeX = x - dx;
+        const intakeY = y - dy;
+        const base = inBoard(intakeX,intakeY) ? fieldsA[intakeY][intakeX] : 0;
+        const projVal = base + 1;
+        if (projVal <= 0) continue;
+        for (let s=1; s<=3; s++){
+          const tx = x + dx*s;
+          const ty = y + dy*s;
+          if (!inBoard(tx,ty)) continue;
+          beams.push({ x:tx, y:ty, dir:p.rot, color: p.player });
+        }
+      }
+    }
+    return beams;
+  }
+
+  function computeAnchorOnlyTotals(b) {
+    const rA = makeZeroField();
+    const bA = makeZeroField();
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p) continue;
+        if (p.type === PIECE.ANCHOR) {
+          const tar = (p.player === RED ? rA : bA);
+          for (let dy=-1; dy<=1; dy++){
+            for (let dx=-1; dx<=1; dx++){
+              if (dx===0 && dy===0) continue;
+              const nx = x+dx, ny = y+dy;
+              if (inBoard(nx,ny)) tar[ny][nx] += 1;
+            }
+          }
+        }
+      }
+    }
+    return sumFields(rA, bA);
+  }
+
+  function makeZeroField() {
+    const f = new Array(SIZE);
+    for (let y=0;y<SIZE;y++){
+      f[y] = new Array(SIZE).fill(0);
+    }
+    return f;
+  }
+  function cloneField(src) {
+    const f = new Array(SIZE);
+    for (let y=0;y<SIZE;y++){
+      f[y] = src[y].slice();
+    }
+    return f;
+  }
+  function sumFields(a, b) {
+    const f = new Array(SIZE);
+    for (let y=0;y<SIZE;y++){
+      const row = new Array(SIZE);
+      for (let x=0;x<SIZE;x++){
+        row[x] = (a[y][x] || 0) + (b[y][x] || 0);
+      }
+      f[y] = row;
+    }
+    return f;
+  }
+
+  async function resolveTurnEffects(playerJustMoved) {
+    busy = true;
+
+    // Step 1: compute fields
+    let fields = computeFields(board);
+
+    // Step 2: resolve overloads (simultaneous)
+    const overloaded = [];
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        if (fields.total[y][x] >= 5) overloaded.push({x,y});
+      }
+    }
+
+    if (overloaded.length > 0) {
+      const blast = new Set();
+      for (const c of overloaded) {
+        for (let dy=-1; dy<=1; dy++){
+          for (let dx=-1; dx<=1; dx++){
+            const nx = c.x+dx, ny = c.y+dy;
+            if (inBoard(nx,ny)) blast.add(`${nx},${ny}`);
+          }
+        }
+      }
+
+      // Visual flash before removal
+      for (const key of blast) {
+        const [bx,by] = key.split(',').map(Number);
+        getCell(bx,by).classList.add('flash');
+      }
+      await delay(420);
+      for (const key of blast) {
+        const [bx,by] = key.split(',').map(Number);
+        getCell(bx,by).classList.remove('flash');
+      }
+
+      // Remove and score
+      let own=0, opp=0;
+      for (const key of blast) {
+        const [bx,by] = key.split(',').map(Number);
+        const p = board[by][bx];
+        if (p) {
+          if (p.player === playerJustMoved) own++;
+          else opp++;
+          removeFromBoard(board, bx, by);
+        }
+      }
+      const gain = own*1 + opp*2;
+      if (gain>0) {
+        scores[playerJustMoved] += gain;
+        // show a bubble in the lastPlaced or center-ish of blast
+        const center = lastPlaced ? getCell(lastPlaced.x, lastPlaced.y) : getCell(overloaded[0].x, overloaded[0].y);
+        spawnBubble(center, `+${gain}`, playerJustMoved);
+      }
+
+      // Recompute post-explosion fields
+      fields = computeFields(board);
+      updateBoardGraphics();
+      await delay(50);
+    }
+
+    // Step 3: Resonances for both players
+    const events = computeResonances(board, fields);
+    // Aggregate scoring by owner
+    const addR = events.filter(e => e.player === RED).reduce((s,e)=>s+e.points,0);
+    const addB = events.filter(e => e.player === BLUE).reduce((s,e)=>s+e.points,0);
+    if (addR>0 || addB>0) {
+      scores.R += addR; scores.B += addB;
+      // Visual pulse: lines + prism fill
+      await animateResonances(events);
+    }
+
+    // Update visuals and UI
+    updateUI();
+
+    busy = false;
+  }
+
+  function computeResonances(b, fields) {
+    const out = [];
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p || p.type !== PIECE.PRISM) continue;
+
+        // Adjacent values
+        const vN = inBoard(x, y-1) ? fields.total[y-1][x] : 0;
+        const vS = inBoard(x, y+1) ? fields.total[y+1][x] : 0;
+        const vE = inBoard(x+1, y) ? fields.total[y][x+1] : 0;
+        const vW = inBoard(x-1, y) ? fields.total[y][x-1] : 0;
+
+        let points = 0;
+        const pairs = [];
+        if (vN > 0 && vN === vS) {
+          points += vN;
+          pairs.push({ from: {x,y}, toA:{x:x,y:y-1}, toB:{x:x,y:y+1}, val:vN });
+        }
+        if (vE > 0 && vE === vW) {
+          points += vE;
+          pairs.push({ from: {x,y}, toA:{x:x+1,y:y}, toB:{x:x-1,y:y}, val:vE });
+        }
+        if (points > 0) {
+          out.push({ player: p.player, x, y, points, pairs });
+        }
+      }
+    }
+    return out;
+  }
+
+  async function animateResonances(events) {
+    // Draw lines and fill prisms briefly; bubbles per prism
+    if (events.length === 0) return;
+    const ctx = $canvas.getContext('2d');
+    // Clear
+    ctx.clearRect(0,0,$canvas.width,$canvas.height);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Fill prism temporarily (swap to filled diamond)
+    for (const e of events) {
+      const cell = getCell(e.x, e.y);
+      const piece = cell.querySelector('.piece .picon');
+      if (piece) {
+        piece.textContent = '◆'; // filled
+        piece.classList.add('pulse');
+        setTimeout(()=> piece && piece.classList.remove('pulse'), 600);
+      }
+    }
+
+    // Draw pair lines
+    const boardRect = $board.getBoundingClientRect();
+    function centerOf(x,y){
+      const cell = getCell(x,y);
+      const r = cell.getBoundingClientRect();
+      const cx = (r.left + r.right)/2 - boardRect.left;
+      const cy = (r.top + r.bottom)/2 - boardRect.top;
+      // scale for devicePixelRatio
+      return { x: cx*devicePixelRatio, y: cy*devicePixelRatio };
+    }
+
+    for (const e of events) {
+      for (const pair of e.pairs) {
+        const cFrom = centerOf(pair.from.x, pair.from.y);
+        const cA = centerOf(pair.toA.x, pair.toA.y);
+        const cB = centerOf(pair.toB.x, pair.toB.y);
+        drawPulseLine(ctx, cFrom, cA, e.player);
+        drawPulseLine(ctx, cFrom, cB, e.player);
+      }
+    }
+    // Fade lines
+    $canvas.style.transition = 'none';
+    $canvas.style.opacity = '1';
+    await delay(20);
+    $canvas.style.transition = 'opacity 600ms ease';
+    $canvas.style.opacity = '0';
+    setTimeout(()=> {
+      ctx.clearRect(0,0,$canvas.width,$canvas.height);
+      $canvas.style.transition = 'none';
+      $canvas.style.opacity = '1';
+    }, 650);
+
+    // Score bubbles
+    for (const e of events) {
+      const cell = getCell(e.x, e.y);
+      spawnBubble(cell, `+${e.points}`, e.player);
+    }
+
+    // Revert prisms back to outline after short time
+    await delay(650);
+    for (const e of events) {
+      const cell = getCell(e.x, e.y);
+      const piece = cell.querySelector('.piece .picon');
+      if (piece) piece.textContent = '◇';
+    }
+  }
+
+  function drawPulseLine(ctx, p1, p2, player) {
+    ctx.save();
+    const color = (player === RED) ? 'rgba(231,76,60,1)' : 'rgba(52,152,219,1)';
+    const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+    grad.addColorStop(0, color.replace(',1)', ',0)'));
+    grad.addColorStop(0.25, color.replace(',1)', ',0.5)'));
+    grad.addColorStop(0.5, color);
+    grad.addColorStop(0.75, color.replace(',1)', ',0.5)'));
+    grad.addColorStop(1, color.replace(',1)', ',0)'));
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(2, Math.min(8, $canvas.width / (SIZE*24)));
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function spawnBubble(cell, text, player) {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    bubble.style.color = player === RED ? 'var(--red)' : 'var(--blue)';
+    cell.appendChild(bubble);
+    setTimeout(()=> bubble.remove(), 1300);
+  }
+
+  function getCell(x,y) {
+    return $board.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
+  }
+
+  function delay(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+  function checkEnd() {
+    // win at >=30, or board full
+    const redWin = scores.R >= 30;
+    const blueWin = scores.B >= 30;
+
+    if (redWin || blueWin) {
+      gameOver = true;
+      let title = '';
+      if (redWin && !blueWin) {
+        title = 'Red wins!';
+      } else if (blueWin && !redWin) {
+        title = 'Blue wins!';
+      } else {
+        // both >=30
+        if (scores.R > scores.B) title = 'Red wins!';
+        else if (scores.B > scores.R) title = 'Blue wins!';
+        else title = 'It’s a tie!';
+      }
+      showOverlay(title, `Final Score — Red: ${scores.R} · Blue: ${scores.B}`);
+      return true;
+    }
+
+    // Board full?
+    let filled = true;
+    outer: for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        if (board[y][x] === null) { filled = false; break outer; }
+      }
+    }
+    if (filled) {
+      gameOver = true;
+      const title = (scores.R === scores.B) ? 'Draw!' : (scores.R > scores.B ? 'Red wins!' : 'Blue wins!');
+      showOverlay(title, `Final Score — Red: ${scores.R} · Blue: ${scores.B}`);
+      return true;
+    }
+    return false;
+  }
+
+  function showOverlay(title, desc) {
+    $ovTitle.textContent = title;
+    $ovDesc.textContent = desc;
+    $overlay.classList.add('show');
+    $overlay.setAttribute('aria-hidden', 'false');
+  }
+  function hideOverlay() {
+    $overlay.classList.remove('show');
+    $overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function newGame() {
+    board = makeEmptyBoard(SIZE);
+    scores = { R:0, B:0 };
+    current = RED;
+    gameOver = false;
+    lastPlaced = null;
+    updateUI();
+    // If AI plays red and enabled, it can move first (we default AI = Blue)
+    maybeAIMove();
+  }
+
+  // AI Section --------------------------------------------------------------
+
+  async function maybeAIMove() {
+    if (gameOver || busy) return;
+    if (!aiEnabled) return;
+    if (current !== aiColor) return;
+    await delay(160); // small think/animation time
+
+    const move = chooseBestMove(board, aiColor);
+    if (move) {
+      await tryMove(move);
+    } else {
+      // No moves? Shouldn't happen unless board is full; just pass
+      swapTurn();
+      updateUI();
+    }
+  }
+
+  function chooseBestMove(b, player) {
+    const moves = enumerateMoves(b, player);
+    if (moves.length === 0) return null;
+
+    let best = null;
+    let bestScore = -Infinity;
+
+    for (const mv of moves) {
+      const score = evaluateMove(b, mv, player);
+      // small random jitter to avoid determinism
+      const jitter = (Math.random()-0.5) * 0.05;
+      const s = score + jitter;
+      if (s > bestScore) {
+        bestScore = s;
+        best = mv;
+      }
+    }
+    return best;
+  }
+
+  function enumerateMoves(b, player) {
+    const out = [];
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        if (b[y][x] !== null) continue;
+        out.push({type: PIECE.ANCHOR, x, y, player});
+        out.push({type: PIECE.PRISM, x, y, player});
+        for (let r=0;r<4;r++) out.push({type: PIECE.RELAY, x, y, rot:r, player});
+      }
+    }
+    return out;
+  }
+
+  function deepCloneBoard(b) {
+    const c = new Array(SIZE);
+    for (let y=0;y<SIZE;y++){
+      c[y] = new Array(SIZE);
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        c[y][x] = p ? { type:p.type, player:p.player, rot:p.rot } : null;
+      }
+    }
+    return c;
+  }
+
+  function evaluateMove(b, mv, player) {
+    // Simulate: place, overloads, resonances
+    const sim = deepCloneBoard(b);
+    if (sim[mv.y][mv.x] !== null) return -9999; // illegal
+    sim[mv.y][mv.x] = { type: mv.type, player: mv.player, rot: mv.rot ?? 0 };
+
+    let scoreSelf = 0;
+    let scoreOpp = 0;
+
+    // 1) Fields
+    let fields = computeFields(sim);
+
+    // 2) Overload
+    const overloaded = [];
+    for (let y=0;y<SIZE;y++) for (let x=0;x<SIZE;x++) {
+      if (fields.total[y][x] >= 5) overloaded.push({x,y});
+    }
+    if (overloaded.length > 0) {
+      const blast = new Set();
+      for (const c of overloaded) {
+        for (let dy=-1; dy<=1; dy++){
+          for (let dx=-1; dx<=1; dx++){
+            const nx = c.x+dx, ny = c.y+dy;
+            if (inBoard(nx,ny)) blast.add(`${nx},${ny}`);
+          }
+        }
+      }
+      let own=0, opp=0;
+      for (const key of blast) {
+        const [bx,by] = key.split(',').map(Number);
+        const p = sim[by][bx];
+        if (p) {
+          if (p.player === player) own++; else opp++;
+          sim[by][bx] = null;
+        }
+      }
+      const gain = own*1 + opp*2;
+      scoreSelf += gain;
+      fields = computeFields(sim);
+    }
+
+    // 3) Resonances for both
+    const events = computeResonances(sim, fields);
+    for (const e of events) {
+      if (e.player === player) scoreSelf += e.points;
+      else scoreOpp += e.points;
+    }
+
+    // Heuristic for potential resonance next turn: award small for near-matches of own prisms
+    const near = potentialResonanceHeuristic(sim, player);
+    const deny = potentialResonanceHeuristic(sim, opponent(player));
+
+    return scoreSelf - 0.5*scoreOpp + 0.15*near - 0.1*deny;
+  }
+
+  function potentialResonanceHeuristic(b, player) {
+    const fields = computeFields(b);
+    let pot = 0;
+    for (let y=0;y<SIZE;y++){
+      for (let x=0;x<SIZE;x++){
+        const p = b[y][x];
+        if (!p || p.type !== PIECE.PRISM || p.player !== player) continue;
+        const vN = inBoard(x, y-1) ? fields.total[y-1][x] : 0;
+        const vS = inBoard(x, y+1) ? fields.total[y+1][x] : 0;
+        const vE = inBoard(x+1, y) ? fields.total[y][x+1] : 0;
+        const vW = inBoard(x-1, y) ? fields.total[y][x-1] : 0;
+        // Small incentive when pairs are close and >0
+        if (vN>0 || vS>0) pot += (vN>0 && vS>0) ? (vN===vS ? 2 : (Math.abs(vN-vS)===1 ? 1 : 0)) : 0;
+        if (vE>0 || vW>0) pot += (vE>0 && vW>0) ? (vE===vW ? 2 : (Math.abs(vE-vW)===1 ? 1 : 0)) : 0;
+      }
+    }
+    return pot;
+  }
+
+  function opponent(p) { return p === RED ? BLUE : RED; }
+
+  // ------------------------------------------------------------------------
+
+  // Extra: build a small highlight on the last placed cell
+  const observer = new MutationObserver(() => {
+    if (!lastPlaced) return;
+    const c = getCell(lastPlaced.x, lastPlaced.y);
+    if (!c) return;
+    c.classList.add('pulse');
+    setTimeout(()=> c.classList.remove('pulse'), 420);
+  });
+  observer.observe($board, {childList:false, subtree:true, attributes:true, attributeFilter:['class']});
+
+  // Init Defaults
+  selectPiece(PIECE.ANCHOR);
+
+})();
+</script>
+</body>
+</html>
